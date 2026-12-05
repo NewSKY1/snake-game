@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake Arena</title>
+    <style>
+        :root {
+            --bg: #070a12;
+            --panel: #111726;
+            --panel-2: #0d1320;
+            --border: #1f2940;
+            --text: #e6ebf5;
+            --muted: #8b95ab;
+            --accent: #4ade80;
+            --danger: #f87171;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 50% 0%, #141c30 0%, var(--bg) 70%);
+            color: var(--text);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            padding: 16px;
+        }
+
+        .game {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* ---------- HUD ---------- */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            font-weight: 800;
+            font-size: 22px;
+            letter-spacing: 0.5px;
+        }
+        .logo span { color: var(--accent); }
+
+        .stats { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .stat {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 6px 12px;
+            min-width: 72px;
+            text-align: center;
+        }
+        .stat .label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--muted);
+        }
+        .stat .value {
+            font-size: 18px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        .stat.score .value { color: var(--accent); }
+
+        /* ---------- Board ---------- */
+        .board {
+            position: relative;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+            touch-action: none;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 4 / 3;
+            background: #0b0f19;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(5, 8, 15, 0.8);
+            backdrop-filter: blur(4px);
+            padding: 16px;
+            overflow-y: auto;
+        }
+        .overlay.hidden, .card.hidden { display: none; }
+
+        .card {
+            text-align: center;
+            max-width: 440px;
+            width: 100%;
+        }
+        .card h1 {
+            font-size: clamp(28px, 6vw, 44px);
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+        .card h1 span { color: var(--accent); }
+        .card h2 {
+            font-size: clamp(24px, 5vw, 36px);
+            font-weight: 800;
+            color: var(--danger);
+            margin-bottom: 6px;
+        }
+        .card .sub {
+            color: var(--muted);
+            margin-bottom: 18px;
+            font-size: 15px;
+        }
+
+        .rules {
+            list-style: none;
+            text-align: left;
+            background: var(--panel-2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+            font-size: 14px;
+            line-height: 1.5;
+            display: grid;
+            gap: 6px;
+        }
+        .rules li { display: flex; gap: 10px; align-items: flex-start; }
+        .rules .dot {
+            flex: 0 0 auto;
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+            margin-top: 6px;
+        }
+        .rules b { color: #fff; }
+
+        .final {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .final .stat { min-width: 0; }
+
+        .new-best {
+            display: inline-block;
+            background: rgba(74, 222, 128, 0.15);
+            color: var(--accent);
+            border: 1px solid rgba(74, 222, 128, 0.4);
+            border-radius: 999px;
+            padding: 3px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        button {
+            font: inherit;
+            font-weight: 700;
+            font-size: 16px;
+            color: #052e16;
+            background: var(--accent);
+            border: none;
+            border-radius: 12px;
+            padding: 12px 34px;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(74, 222, 128, 0.3);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(74, 222, 128, 0.4); }
+        button:active { transform: translateY(0); }
+        button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+        .hint {
+            margin-top: 12px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+        kbd {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-bottom-width: 2px;
+            border-radius: 5px;
+            padding: 1px 6px;
+            font-family: inherit;
+            font-size: 12px;
+            color: var(--text);
+        }
+
+        /* ---------- Legend ---------- */
+        .legend {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .chip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 5px 12px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .chip .swatch { width: 10px; height: 10px; border-radius: 3px; }
+        .chip .name { color: var(--text); font-weight: 600; }
+        .chip.dead { opacity: 0.45; }
+
+        @media (max-width: 520px) {
+            .final { grid-template-columns: repeat(2, 1fr); }
+            .stat { min-width: 60px; padding: 5px 8px; }
+        }
+    </style>
+</head>
+<body>
+    <main class="game">
+        <header class="hud">
+            <div class="logo">Snake <span>Arena</span></div>
+            <div class="stats">
+                <div class="stat score"><div class="label">Score</div><div class="value" id="hudScore">0</div></div>
+                <div class="stat"><div class="label">Kills</div><div class="value" id="hudKills">0</div></div>
+                <div class="stat"><div class="label">Length</div><div class="value" id="hudLength">4</div></div>
+                <div class="stat"><div class="label">Best</div><div class="value" id="hudBest">0</div></div>
+            </div>
+        </header>
+
+        <div class="board">
+            <canvas id="board"></canvas>
+
+            <div class="overlay" id="overlay">
+                <!-- Start screen -->
+                <div class="card" id="startCard">
+                    <h1>Snake <span>Arena</span></h1>
+                    <p class="sub">Outgrow three rival snakes. Hunt their tails.</p>
+                    <ul class="rules">
+                        <li><span class="dot" style="background:#f43f5e"></span><span>Eat food to grow. Each piece is <b>+1 point</b>.</span></li>
+                        <li><span class="dot" style="background:#4ade80"></span><span>Bite an enemy's <b>dashed tail</b> to kill it (<b>+1 point</b>). Its body turns into food.</span></li>
+                        <li><span class="dot" style="background:#f87171"></span><span>Hitting a <b>head</b>, a <b>body</b>, a <b>wall</b> or <b>yourself</b> kills you.</span></li>
+                        <li><span class="dot" style="background:#fbbf24"></span><span>Guard your own tail. Enemies hunt it too.</span></li>
+                    </ul>
+                    <button id="startBtn">Start Game</button>
+                    <p class="hint"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to steer · <kbd>P</kbd> to pause · swipe on mobile</p>
+                </div>
+
+                <!-- Pause screen -->
+                <div class="card hidden" id="pauseCard">
+                    <h1>Paused</h1>
+                    <p class="sub">Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume.</p>
+                    <button id="resumeBtn">Resume</button>
+                </div>
+
+                <!-- Game over screen -->
+                <div class="card hidden" id="overCard">
+                    <h2>Game Over</h2>
+                    <p class="sub" id="causeText">You died.</p>
+                    <div id="newBest" class="new-best hidden">New best score</div>
+                    <div class="final">
+                        <div class="stat score"><div class="label">Score</div><div class="value" id="finalScore">0</div></div>
+                        <div class="stat"><div class="label">Food</div><div class="value" id="finalFood">0</div></div>
+                        <div class="stat"><div class="label">Kills</div><div class="value" id="finalKills">0</div></div>
+                        <div class="stat"><div class="label">Length</div><div class="value" id="finalLength">0</div></div>
+                    </div>
+                    <button id="restartBtn">Play Again</button>
+                    <p class="hint">or press <kbd>Enter</kbd></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="legend" id="legend"></div>
+    </main>
+
+    <script>
+    (() => {
+        'use strict';
+
+        /* =========================================================
+           CONFIG
+           ========================================================= */
+        const COLS = 40;
+        const ROWS = 30;
+        const CELL = 20;
+        const W = COLS * CELL;
+        const H = ROWS * CELL;
+
+        const MIN_FOOD = 14;          // board always has at least this much food
+        const MAX_FOOD = 45;          // random spawns stop above this
+        const RESPAWN_TICKS = 35;     // delay before a dead enemy returns
+        const START_LENGTH = 4;
+
+        const PLAYER = { name: 'You', color: '#4ade80' };
+        const ENEMIES = [
+            { name: 'Viper', color: '#c084fc' },
+            { name: 'Cobra', color: '#fbbf24' },
+            { name: 'Mamba', color: '#38bdf8' },
+        ];
+        const FOOD_COLOR = '#f43f5e';
+
+        const UP = { x: 0, y: -1 }, DOWN = { x: 0, y: 1 };
+        const LEFT = { x: -1, y: 0 }, RIGHT = { x: 1, y: 0 };
+        const DIRS = [UP, DOWN, LEFT, RIGHT];
+
+        const idx = (x, y) => y * COLS + x;
+        const inBounds = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
+        const isOpposite = (a, b) => a.x === -b.x && a.y === -b.y;
+        const same = (a, b) => a.x === b.x && a.y === b.y;
+        const manhattan = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+
+        // The last few segments of a snake are its "tail": the only part
+        // that can be safely bitten. Longer snakes have longer tails.
+        const tailLen = s => Math.max(1, Math.min(4, Math.floor(s.body.length / 3)));
+
+        /* =========================================================
+           DOM
+           ========================================================= */
+        const $ = id => document.getElementById(id);
+        const canvas = $('board');
+        const ctx = canvas.getContext('2d');
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.scale(dpr, dpr);
+
+        const overlay = $('overlay');
+        const cards = { start: $('startCard'), pause: $('pauseCard'), over: $('overCard') };
+
+        // Pre-render the background grid once.
+        const bg = document.createElement('canvas');
+        bg.width = W * dpr;
+        bg.height = H * dpr;
+        (() => {
+            const b = bg.getContext('2d');
+            b.scale(dpr, dpr);
+            b.fillStyle = '#0b0f19';
+            b.fillRect(0, 0, W, H);
+            b.fillStyle = 'rgba(255,255,255,0.045)';
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    b.fillRect(x * CELL + CELL / 2 - 1, y * CELL + CELL / 2 - 1, 2, 2);
+                }
+            }
+        })();
+
+        // Legend chips
+        const legendEls = [];
+        [PLAYER, ...ENEMIES].forEach(info => {
+            const chip = document.createElement('div');
+            chip.className = 'chip';
+            chip.innerHTML = `<span class="swatch" style="background:${info.color}"></span><span class="name">${info.name}</span><span class="len">–</span>`;
+            $('legend').appendChild(chip);
+            legendEls.push({ chip, len: chip.querySelector('.len') });
+        });
+
+        /* =========================================================
+           STORAGE (best score)
+           ========================================================= */
+        function loadBest() {
+            try { return parseInt(localStorage.getItem('snakeArenaBest'), 10) || 0; } catch (e) { return 0; }
+        }
+        function saveBest(v) {
+            try { localStorage.setItem('snakeArenaBest', String(v)); } catch (e) { /* ignore */ }
+        }
+        let best = loadBest();
+        $('hudBest').textContent = best;
+
+        /* =========================================================
+           GAME STATE
+           ========================================================= */
+        let S = null;
+
+        function makeSnake(body, dir, info, isPlayer, slot) {
+            return {
+                body, dir, queue: [], grow: 0, alive: true,
+                isPlayer, slot, name: info.name, color: info.color,
+            };
+        }
+
+        function newGame() {
+            S = {
+                snakes: [],
+                food: new Map(),
+                tick: 0,
+                running: true,
+                paused: false,
+                over: false,
+                foodEaten: 0,
+                kills: 0,
+                respawns: [],
+                particles: [],
+                floaters: [],
+                acc: 0,
+                cause: '',
+            };
+
+            const px = 10, py = Math.floor(ROWS / 2);
+            const body = [];
+            for (let i = 0; i < START_LENGTH; i++) body.push({ x: px - i, y: py });
+            S.player = makeSnake(body, RIGHT, PLAYER, true, -1);
+            S.snakes.push(S.player);
+
+            for (let i = 0; i < ENEMIES.length; i++) {
+                if (!spawnEnemy(i)) S.respawns.push({ slot: i, at: 5 });
+            }
+            const occ = occupancySet();
+            for (let i = 0; i < MIN_FOOD; i++) spawnFood(occ);
+            updateHud();
+        }
+
+        function occupancySet() {
+            const set = new Set();
+            for (const s of S.snakes) for (const b of s.body) set.add(idx(b.x, b.y));
+            return set;
+        }
+
+        function spawnFood(occ) {
+            for (let t = 0; t < 60; t++) {
+                const x = Math.floor(Math.random() * COLS);
+                const y = Math.floor(Math.random() * ROWS);
+                const k = idx(x, y);
+                if (occ.has(k) || S.food.has(k)) continue;
+                S.food.set(k, { x, y, kind: 'food', color: FOOD_COLOR, born: performance.now() });
+                return true;
+            }
+            return false;
+        }
+
+        function spawnEnemy(slot) {
+            const occ = occupancySet();
+            const ph = S.player && S.player.alive ? S.player.body[0] : null;
+            for (let t = 0; t < 300; t++) {
+                const dir = DIRS[Math.floor(Math.random() * 4)];
+                const x = 4 + Math.floor(Math.random() * (COLS - 8));
+                const y = 4 + Math.floor(Math.random() * (ROWS - 8));
+                if (ph && manhattan(ph, { x, y }) < 12) continue;
+
+                let ok = true;
+                const body = [];
+                for (let i = 0; i < START_LENGTH && ok; i++) {
+                    const bx = x - dir.x * i, by = y - dir.y * i;
+                    if (!inBounds(bx, by) || occ.has(idx(bx, by))) ok = false;
+                    else body.push({ x: bx, y: by });
+                }
+                // Need free room in front so it doesn't spawn into danger.
+                for (let i = 1; i <= 4 && ok; i++) {
+                    const ax = x + dir.x * i, ay = y + dir.y * i;
+                    if (!inBounds(ax, ay) || occ.has(idx(ax, ay))) ok = false;
+                }
+                if (!ok) continue;
+
+                body.forEach(b => S.food.delete(idx(b.x, b.y)));
+                S.snakes.push(makeSnake(body, dir, ENEMIES[slot], false, slot));
+                return true;
+            }
+            return false;
+        }
+
+        /* =========================================================
+           AI
+           ========================================================= */
+        const blocked = new Uint8Array(COLS * ROWS);   // 1 = deadly cell next tick
+        const tailOf = new Array(COLS * ROWS);         // snake whose biteable tail is here
+        const seen = new Uint32Array(COLS * ROWS);
+        const bfsQueue = new Int32Array(COLS * ROWS);
+        let stamp = 0;
+
+        // Mark every cell that will still be occupied after this tick's move.
+        function buildGrids(snakes) {
+            blocked.fill(0);
+            tailOf.fill(null);
+            for (const s of snakes) {
+                const n = s.body.length;
+                const tl = tailLen(s);
+                for (let i = 0; i < n; i++) {
+                    if (i === n - 1 && s.grow === 0) continue; // last segment will vacate
+                    const b = s.body[i];
+                    const k = idx(b.x, b.y);
+                    blocked[k] = 1;
+                    // After moving, index i becomes i+1, so these cells will be tail cells.
+                    if (i >= 1 && i >= n - tl - 1) tailOf[k] = s;
+                }
+            }
+        }
+
+        // How much open space can be reached from (sx, sy)? Stops at `limit`.
+        function floodCount(sx, sy, limit) {
+            stamp++;
+            let qh = 0, qt = 0;
+            const start = idx(sx, sy);
+            bfsQueue[qt++] = start;
+            seen[start] = stamp;
+            let count = 0;
+            while (qh < qt && count < limit) {
+                const k = bfsQueue[qh++];
+                count++;
+                const x = k % COLS, y = (k / COLS) | 0;
+                for (const d of DIRS) {
+                    const nx = x + d.x, ny = y + d.y;
+                    if (!inBounds(nx, ny)) continue;
+                    const nk = idx(nx, ny);
+                    if (seen[nk] === stamp || blocked[nk]) continue;
+                    seen[nk] = stamp;
+                    bfsQueue[qt++] = nk;
+                }
+            }
+            return count;
+        }
+
+        function aiDecide(s, snakes) {
+            const head = s.body[0];
+            const len = s.body.length;
+
+            // Pick a target: the nearest food, or a nearby enemy tail to hunt.
+            let target = null, bestD = Infinity;
+            for (const f of S.food.values()) {
+                const d = manhattan(f, head);
+                if (d < bestD) { bestD = d; target = f; }
+            }
+            for (const o of snakes) {
+                if (o === s) continue;
+                const n = o.body.length, tl = tailLen(o);
+                for (let i = Math.max(1, n - tl - 1); i < n - 1; i++) {
+                    const d = manhattan(o.body[i], head) - 3;
+                    if (d < 6 && d < bestD) { bestD = d; target = o.body[i]; }
+                }
+            }
+
+            let bestDir = s.dir, bestScore = -Infinity;
+            for (const d of DIRS) {
+                if (isOpposite(d, s.dir)) continue;
+                const nx = head.x + d.x, ny = head.y + d.y;
+                if (!inBounds(nx, ny)) continue;              // never drive into a wall
+                const k = idx(nx, ny);
+                let score = 0;
+
+                const victim = tailOf[k];
+                if (victim && victim !== s) score += 80;        // free kill
+                else if (blocked[k]) score -= 10000;            // certain death
+
+                // Avoid dead ends: prefer moves that leave room to live.
+                const need = len * 2 + 10;
+                const space = floodCount(nx, ny, need);
+                if (space < len + 2) score -= 3000 - space * 10;
+                score += Math.min(space, 40) * 1.5;
+
+                // Avoid cells another head could also move into (head-on crash).
+                for (const o of snakes) {
+                    if (o === s) continue;
+                    if (manhattan(o.body[0], { x: nx, y: ny }) <= 1) score -= 200;
+                }
+
+                if (target) score -= manhattan(target, { x: nx, y: ny }) * 4;
+                if (nx === 0 || ny === 0 || nx === COLS - 1 || ny === ROWS - 1) score -= 6;
+                if (d === s.dir) score += 2;
+                score += Math.random() * 6;                      // a bit of personality
+
+                if (score > bestScore) { bestScore = score; bestDir = d; }
+            }
+            s.dir = bestDir;
+        }
+
+        /* =========================================================
+           GAME TICK
+           ========================================================= */
+        function step() {
+            S.tick++;
+            const snakes = S.snakes.filter(s => s.alive);
+
+            // 1. Decide directions
+            buildGrids(snakes);
+            for (const s of snakes) {
+                if (s.isPlayer) {
+                    while (s.queue.length) {
+                        const d = s.queue.shift();
+                        if (!isOpposite(d, s.dir)) { s.dir = d; break; }
+                    }
+                } else {
+                    aiDecide(s, snakes);
+                }
+            }
+
+            // 2. Move everyone at the same time
+            for (const s of snakes) {
+                const h = s.body[0];
+                s.body.unshift({ x: h.x + s.dir.x, y: h.y + s.dir.y });
+                if (s.grow > 0) s.grow--;
+                else s.body.pop();
+            }
+
+            // 3. Resolve collisions
+            const dead = new Set();
+            const killer = new Map();   // victim -> killer
+            const causes = new Map();   // snake -> message (used for the player)
+            const setCause = (s, msg) => { if (!causes.has(s)) causes.set(s, msg); };
+
+            for (const s of snakes) {
+                const h = s.body[0];
+
+                if (!inBounds(h.x, h.y)) {
+                    dead.add(s);
+                    setCause(s, 'You crashed into the wall.');
+                    continue;
+                }
+                let selfHit = false;
+                for (let i = 1; i < s.body.length; i++) {
+                    if (same(h, s.body[i])) { selfHit = true; break; }
+                }
+                if (selfHit) {
+                    dead.add(s);
+                    setCause(s, 'You bit your own body.');
+                    continue;
+                }
+
+                for (const o of snakes) {
+                    if (o === s) continue;
+                    if (same(h, o.body[0])) {
+                        dead.add(s); dead.add(o);
+                        setCause(s, `Head-on collision with ${o.name}.`);
+                        setCause(o, `Head-on collision with ${s.name}.`);
+                        continue;
+                    }
+                    const n = o.body.length, tl = tailLen(o);
+                    for (let i = 1; i < n; i++) {
+                        if (!same(h, o.body[i])) continue;
+                        if (i >= n - tl) {
+                            // Bit the tail: the other snake dies.
+                            dead.add(o);
+                            if (!killer.has(o)) killer.set(o, s);
+                            setCause(o, `${s.name} bit your tail.`);
+                        } else {
+                            // Bit the middle of the body: the biter dies.
+                            dead.add(s);
+                            setCause(s, `You hit ${o.name}'s body. Only tails are safe to bite.`);
+                        }
+                        break;
+                    }
+                }
+            }
+
+            // 4. Eat food (only snakes that survived)
+            for (const s of snakes) {
+                if (dead.has(s)) continue;
+                const h = s.body[0];
+                const k = idx(h.x, h.y);
+                const f = S.food.get(k);
+                if (!f) continue;
+                S.food.delete(k);
+                s.grow += 1;
+                burst(h.x, h.y, f.color, 6, 1.5);
+                if (s.isPlayer) S.foodEaten++;
+            }
+
+            // 5. Dead snakes turn into food
+            for (const s of dead) {
+                s.alive = false;
+                for (const b of s.body) {
+                    if (!inBounds(b.x, b.y)) continue;
+                    S.food.set(idx(b.x, b.y), { x: b.x, y: b.y, kind: 'drop', color: s.color, born: performance.now() });
+                }
+                const h = s.body[0];
+                burst(Math.max(0, Math.min(COLS - 1, h.x)), Math.max(0, Math.min(ROWS - 1, h.y)), s.color, 28, 3.5);
+
+                const k = killer.get(s);
+                if (k && k.isPlayer && !dead.has(k)) {
+                    S.kills++;
+                    floater(h.x, h.y, '+1 KILL', PLAYER.color);
+                }
+                if (s.isPlayer) {
+                    S.cause = causes.get(s) || 'You died.';
+                } else {
+                    S.respawns.push({ slot: s.slot, at: S.tick + RESPAWN_TICKS });
+                }
+            }
+            S.snakes = S.snakes.filter(s => s.alive);
+
+            // 6. Keep food flowing
+            const occ = occupancySet();
+            while (S.food.size < MIN_FOOD) { if (!spawnFood(occ)) break; }
+            if (S.food.size < MAX_FOOD && Math.random() < 0.12) spawnFood(occ);
+
+            // 7. Respawn enemies
+            S.respawns = S.respawns.filter(r => {
+                if (S.tick < r.at) return true;
+                if (spawnEnemy(r.slot)) return false;
+                r.at = S.tick + 10;
+                return true;
+            });
+
+            updateHud();
+
+            if (!S.player.alive) endGame();
+        }
+
+        function tickInterval() {
+            // Speeds up slightly as the player grows.
+            const len = S.player.body.length;
+            return Math.max(55, 130 - (len - START_LENGTH) * 2);
+        }
+
+        /* =========================================================
+           EFFECTS
+           ========================================================= */
+        function burst(gx, gy, color, count, speed) {
+            const cx = gx * CELL + CELL / 2, cy = gy * CELL + CELL / 2;
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const v = (0.4 + Math.random()) * speed;
+                const life = 350 + Math.random() * 450;
+                S.particles.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life, color, r: 1.5 + Math.random() * 2 });
+            }
+        }
+
+        function floater(gx, gy, text, color) {
+            S.floaters.push({ x: gx * CELL + CELL / 2, y: gy * CELL, text, color, life: 1100, max: 1100 });
+        }
+
+        function updateEffects(dt) {
+            const f = dt / 16.67;
+            for (const p of S.particles) {
+                p.x += p.vx * f; p.y += p.vy * f;
+                p.vx *= 0.94; p.vy *= 0.94;
+                p.life -= dt;
+            }
+            S.particles = S.particles.filter(p => p.life > 0);
+            for (const t of S.floaters) { t.y -= 0.6 * f; t.life -= dt; }
+            S.floaters = S.floaters.filter(t => t.life > 0);
+        }
+
+        /* =========================================================
+           RENDERING
+           ========================================================= */
+        function roundRect(x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        function drawFood(now) {
+            for (const f of S.food.values()) {
+                const cx = f.x * CELL + CELL / 2, cy = f.y * CELL + CELL / 2;
+                const grow = Math.min(1, (now - f.born) / 250);
+                const pulse = Math.sin(now / 260 + f.x + f.y) * 0.8;
+                const r = (f.kind === 'drop' ? CELL * 0.22 : CELL * 0.28 + pulse) * grow;
+                ctx.shadowColor = f.color;
+                ctx.shadowBlur = 12;
+                ctx.fillStyle = f.color;
+                ctx.beginPath();
+                ctx.arc(cx, cy, Math.max(0, r), 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.shadowBlur = 0;
+        }
+
+        function drawSnake(s) {
+            const n = s.body.length;
+            const tl = tailLen(s);
+
+            for (let i = n - 1; i >= 0; i--) {
+                const b = s.body[i];
+                const x = b.x * CELL, y = b.y * CELL;
+                const isHead = i === 0;
+                const isTail = !isHead && i >= n - tl;
+                const pad = isHead ? 1 : 2;
+
+                if (isHead && s.isPlayer) { ctx.shadowColor = s.color; ctx.shadowBlur = 16; }
+                ctx.globalAlpha = isTail ? 0.5 : 1 - (i / n) * 0.3;
+                ctx.fillStyle = s.color;
+                roundRect(x + pad, y + pad, CELL - pad * 2, CELL - pad * 2, isHead ? 7 : 5);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                if (isTail) {
+                    // Dashed outline marks the biteable tail.
+                    ctx.globalAlpha = 0.9;
+                    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+                    ctx.lineWidth = 1.5;
+                    ctx.setLineDash([3, 3]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+            }
+            ctx.globalAlpha = 1;
+
+            // Eyes
+            const h = s.body[0], d = s.dir;
+            const cx = h.x * CELL + CELL / 2, cy = h.y * CELL + CELL / 2;
+            const px = -d.y, py = d.x;
+            for (const side of [-1, 1]) {
+                const ex = cx + d.x * 3 + px * 4.5 * side;
+                const ey = cy + d.y * 3 + py * 4.5 * side;
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(ex, ey, 3, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#0b0f19';
+                ctx.beginPath(); ctx.arc(ex + d.x * 1.2, ey + d.y * 1.2, 1.6, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+
+        function render(now) {
+            ctx.drawImage(bg, 0, 0, W, H);
+            if (!S) return;
+
+            drawFood(now);
+            for (const s of S.snakes) if (!s.isPlayer) drawSnake(s);
+            if (S.player.alive) drawSnake(S.player);
+
+            for (const p of S.particles) {
+                ctx.globalAlpha = Math.max(0, p.life / p.max);
+                ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            ctx.font = '800 14px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            for (const t of S.floaters) {
+                ctx.globalAlpha = Math.max(0, t.life / t.max);
+                ctx.fillStyle = t.color;
+                ctx.fillText(t.text, t.x, t.y);
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        /* =========================================================
+           HUD & SCREENS
+           ========================================================= */
+        const score = () => S.foodEaten + S.kills;
+
+        function updateHud() {
+            $('hudScore').textContent = score();
+            $('hudKills').textContent = S.kills;
+            $('hudLength').textContent = S.player.body.length;
+
+            const pl = legendEls[0];
+            pl.len.textContent = S.player.alive ? S.player.body.length : 'dead';
+            pl.chip.classList.toggle('dead', !S.player.alive);
+            for (let i = 0; i < ENEMIES.length; i++) {
+                const e = S.snakes.find(s => s.slot === i);
+                const el = legendEls[i + 1];
+                el.len.textContent = e ? e.body.length : 'respawning…';
+                el.chip.classList.toggle('dead', !e);
+            }
+        }
+
+        function showScreen(name) {
+            overlay.classList.toggle('hidden', !name);
+            for (const key in cards) cards[key].classList.toggle('hidden', key !== name);
+            const btn = name && cards[name].querySelector('button');
+            if (btn) btn.focus();
+        }
+
+        function startGame() {
+            newGame();
+            showScreen(null);
+        }
+
+        function endGame() {
+            S.running = false;
+            S.over = true;
+            const sc = score();
+            const isBest = sc > best;
+            if (isBest) { best = sc; saveBest(best); $('hudBest').textContent = best; }
+
+            $('causeText').textContent = S.cause;
+            $('finalScore').textContent = sc;
+            $('finalFood').textContent = S.foodEaten;
+            $('finalKills').textContent = S.kills;
+            $('finalLength').textContent = S.player.body.length;
+            $('newBest').classList.toggle('hidden', !isBest);
+
+            setTimeout(() => { if (S && S.over) showScreen('over'); }, 900);
+        }
+
+        function togglePause() {
+            if (!S || !S.running) return;
+            S.paused = !S.paused;
+            showScreen(S.paused ? 'pause' : null);
+        }
+
+        /* =========================================================
+           INPUT
+           ========================================================= */
+        function queueDir(d) {
+            if (!S || !S.running || S.paused) return;
+            const p = S.player;
+            const last = p.queue.length ? p.queue[p.queue.length - 1] : p.dir;
+            if (d === last || isOpposite(d, last)) return;
+            if (p.queue.length < 3) p.queue.push(d);
+        }
+
+        const KEYMAP = {
+            ArrowUp: UP, KeyW: UP,
+            ArrowDown: DOWN, KeyS: DOWN,
+            ArrowLeft: LEFT, KeyA: LEFT,
+            ArrowRight: RIGHT, KeyD: RIGHT,
+        };
+
+        document.addEventListener('keydown', e => {
+            const d = KEYMAP[e.code];
+            if (d) {
+                e.preventDefault();
+                queueDir(d);
+                return;
+            }
+            if (e.code === 'KeyP' || e.code === 'Escape') {
+                e.preventDefault();
+                togglePause();
+                return;
+            }
+            if ((e.code === 'Enter' || e.code === 'Space') && (!S || S.over)) {
+                // Only start from the start/game-over screens.
+                if (!S || !cards.over.classList.contains('hidden')) {
+                    e.preventDefault();
+                    startGame();
+                }
+            }
+        });
+
+        let touchStart = null;
+        const boardEl = document.querySelector('.board');
+        boardEl.addEventListener('touchstart', e => {
+            const t = e.changedTouches[0];
+            touchStart = { x: t.clientX, y: t.clientY };
+        }, { passive: true });
+        boardEl.addEventListener('touchend', e => {
+            if (!touchStart) return;
+            const t = e.changedTouches[0];
+            const dx = t.clientX - touchStart.x, dy = t.clientY - touchStart.y;
+            touchStart = null;
+            if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+            if (Math.abs(dx) > Math.abs(dy)) queueDir(dx > 0 ? RIGHT : LEFT);
+            else queueDir(dy > 0 ? DOWN : UP);
+        }, { passive: true });
+
+        $('startBtn').addEventListener('click', startGame);
+        $('restartBtn').addEventListener('click', startGame);
+        $('resumeBtn').addEventListener('click', togglePause);
+
+        /* =========================================================
+           MAIN LOOP
+           ========================================================= */
+        let last = performance.now();
+        function loop(now) {
+            requestAnimationFrame(loop);
+            const dt = Math.min(100, now - last);
+            last = now;
+
+            if (S) {
+                if (S.running && !S.paused) {
+                    S.acc += dt;
+                    let iv = tickInterval();
+                    while (S.acc >= iv && S.running) {
+                        S.acc -= iv;
+                        step();
+                        iv = tickInterval();
+                    }
+                }
+                if (!S.paused) updateEffects(dt);
+            }
+            render(now);
+        }
+
+        showScreen('start');
+        requestAnimationFrame(loop);
+    })();
+    </script>
+</body>
+</html>
