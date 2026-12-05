@@ -1,0 +1,46 @@
+// Zero-dependency static server: `npm start`, then open http://localhost:5173
+// (ES modules don't load from file://, so the game needs to be served.)
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = __dirname;
+const PORT = Number(process.env.PORT) || 5173;
+const TYPES = {
+    '.html': 'text/html; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.ico': 'image/x-icon',
+};
+
+http.createServer((req, res) => {
+    let pathname;
+    try {
+        pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    } catch (e) {
+        res.writeHead(400);
+        return res.end('Bad request');
+    }
+    if (pathname.endsWith('/')) pathname += 'index.html';
+    const file = path.resolve(ROOT, '.' + pathname);
+    if (file !== ROOT && !file.startsWith(ROOT + path.sep)) {
+        res.writeHead(403);
+        return res.end('Forbidden');
+    }
+    fs.readFile(file, (err, data) => {
+        if (err) {
+            res.writeHead(404, { 'Content-Type': 'text/plain' });
+            return res.end('Not found');
+        }
+        res.writeHead(200, {
+            'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream',
+            'Cache-Control': 'no-cache',
+        });
+        res.end(data);
+    });
+}).listen(PORT, '127.0.0.1', () => {
+    console.log(`Snake Arena running at http://localhost:${PORT}`);
+});

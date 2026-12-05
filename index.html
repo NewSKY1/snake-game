@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#070a12">
+    <title>Snake Arena</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main class="game">
+        <header class="hud">
+            <div class="logo">Snake <span>Arena</span></div>
+            <div class="stats">
+                <div class="stat score"><div class="label">Score</div><div class="value" id="hudScore">0</div></div>
+                <div class="stat"><div class="label">Lives</div><div class="value hearts" id="hudLives"><span>❤️</span><span>❤️</span><span>❤️</span></div></div>
+                <div class="stat"><div class="label">Kills</div><div class="value" id="hudKills">0</div></div>
+                <div class="stat"><div class="label">Length</div><div class="value" id="hudLength">3</div></div>
+                <div class="stat"><div class="label">Mode</div><div class="value" id="hudMode">–</div></div>
+                <div class="stat"><div class="label">Best</div><div class="value" id="hudBest">0</div></div>
+            </div>
+            <div class="controls">
+                <button class="icon-btn" id="pauseBtn" title="Pause (P)" aria-label="Pause">⏸</button>
+                <button class="icon-btn" id="muteBtn" title="Sound on/off (M)" aria-label="Toggle sound">🔊</button>
+            </div>
+        </header>
+
+        <div class="board" id="boardWrap">
+            <canvas id="board"></canvas>
+            <div class="feed" id="feed" aria-live="polite"></div>
+
+            <div class="overlay" id="overlay">
+                <!-- Start screen -->
+                <div class="card" id="startCard">
+                    <h1>Snake <span>Arena</span></h1>
+                    <p class="sub">Outgrow your rivals. Hunt their tails. You have 3 lives.</p>
+
+                    <div class="section-label">Difficulty</div>
+                    <div class="diffs">
+                        <button class="diff" data-diff="easy"><div class="dname">Easy</div><div class="dmeta">5 rivals · ×1</div></button>
+                        <button class="diff" data-diff="medium"><div class="dname">Medium</div><div class="dmeta">7 rivals · ×2</div></button>
+                        <button class="diff" data-diff="hard"><div class="dname">Hard</div><div class="dmeta">10 rivals + boss · ×3</div></button>
+                    </div>
+                    <p class="diff-desc" id="diffDesc"></p>
+
+                    <label class="toggle">
+                        <input type="checkbox" id="arenaToggle">
+                        <span class="track"><span class="thumb"></span></span>
+                        <span class="tlabel"><b>Shrinking arena</b><small>Walls close in every 12s. Rivals don't respawn. Be the last snake standing.</small></span>
+                    </label>
+
+                    <div class="section-label">Skin</div>
+                    <div class="skins" id="skins"></div>
+
+                    <div class="section-label">Food</div>
+                    <div class="items">
+                        <div class="item"><span class="ico normal"></span><b>+1</b>Normal</div>
+                        <div class="item"><span class="ico medium"></span><b>+3</b>Medium</div>
+                        <div class="item"><span class="ico rare"></span><b>+5</b>Rare</div>
+                        <div class="item"><span class="ico star">⭐</span><b>+10</b>Star</div>
+                    </div>
+                    <div class="section-label">Power-ups</div>
+                    <div class="items">
+                        <div class="item"><span class="pico" style="--c:#facc15">⚡</span><b>Speed</b>5s boost</div>
+                        <div class="item"><span class="pico" style="--c:#60a5fa">🛡️</span><b>Shield</b>survive 1 hit</div>
+                        <div class="item"><span class="pico" style="--c:#f472b6">🧲</span><b>Magnet</b>pulls food</div>
+                        <div class="item"><span class="pico" style="--c:#67e8f9">🐢</span><b>Slow AI</b>5 seconds</div>
+                    </div>
+
+                    <ul class="rules">
+                        <li><span class="dot" style="background:#22d3ee"></span><span>Food grows you by its points. Eat <b>3+ within 3s</b> for a <b>×2 combo</b>.</span></li>
+                        <li><span class="dot" style="background:#4ade80"></span><span>Bite an enemy's <b>dashed tail</b> to kill it (<b>+5</b>). Its body turns into food.</span></li>
+                        <li><span class="dot" style="background:#f87171"></span><span>Hitting a <b>head</b>, a <b>body</b>, a <b>wall</b> or <b>yourself</b> costs a life.</span></li>
+                        <li><span class="dot" style="background:#fbbf24"></span><span>A snake ringed in <b>red</b> is hunting your tail. <b>Titan 👑</b> takes 3 tail bites.</span></li>
+                    </ul>
+                    <button class="btn" id="startBtn">Start Game</button>
+                    <p class="hint"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> steer · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> difficulty · <kbd>P</kbd> pause · <kbd>M</kbd> sound</p>
+                </div>
+
+                <!-- Pause screen -->
+                <div class="card hidden" id="pauseCard">
+                    <h1>Paused</h1>
+                    <p class="sub">Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume.</p>
+                    <div class="btns">
+                        <button class="btn" id="resumeBtn">Resume</button>
+                        <button class="btn secondary" id="quitBtn">Quit to menu</button>
+                    </div>
+                </div>
+
+                <!-- Game over screen -->
+                <div class="card hidden" id="overCard">
+                    <h2 id="overTitle">Game Over</h2>
+                    <p class="sub" id="causeText">You died.</p>
+                    <div id="newBest" class="new-best hidden">New best score</div>
+                    <div class="final">
+                        <div class="stat score"><div class="label">Score</div><div class="value" id="finalScore">0</div></div>
+                        <div class="stat"><div class="label">Food pts</div><div class="value" id="finalFood">0</div></div>
+                        <div class="stat"><div class="label">Kills</div><div class="value" id="finalKills">0</div></div>
+                        <div class="stat"><div class="label">Max length</div><div class="value" id="finalLength">0</div></div>
+                    </div>
+                    <div class="top">
+                        <div class="section-label" id="topTitle">Top 5</div>
+                        <ol class="top-list" id="topList"></ol>
+                    </div>
+                    <div class="btns">
+                        <button class="btn" id="restartBtn">Play Again</button>
+                        <button class="btn secondary" id="menuBtn">Change Settings</button>
+                    </div>
+                    <p class="hint">or press <kbd>Enter</kbd></p>
+                </div>
+
+                <!-- Shown when opened straight from disk (ES modules need a web server) -->
+                <div class="card hidden" id="fileCard">
+                    <h1>Snake <span>Arena</span></h1>
+                    <p class="sub">This game uses JavaScript modules, which browsers block when a page is opened straight from a file.</p>
+                    <ul class="rules">
+                        <li><span class="dot" style="background:#22d3ee"></span><span>Run <kbd>npm start</kbd> in the <b>snake game</b> folder, then open <b>http://localhost:5173</b></span></li>
+                        <li><span class="dot" style="background:#4ade80"></span><span>Or in VS Code, right-click <b>index.html</b> and pick <b>Open with Live Server</b>.</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="dpad" id="dpad" aria-label="Arrow buttons">
+            <button data-dir="up" aria-label="Up">▲</button>
+            <button data-dir="left" aria-label="Left">◀</button>
+            <button data-dir="down" aria-label="Down">▼</button>
+            <button data-dir="right" aria-label="Right">▶</button>
+        </div>
+
+        <div class="legend" id="legend"></div>
+    </main>
+
+    <script>
+        // Modules can't load from file://, so explain how to run it instead of showing a dead page.
+        if (location.protocol === 'file:') {
+            document.getElementById('startCard').classList.add('hidden');
+            document.getElementById('fileCard').classList.remove('hidden');
+        }
+    </script>
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
