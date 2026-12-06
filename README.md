@@ -2,6 +2,20 @@
 
 A canvas snake game with AI rivals, written in vanilla JavaScript (ES modules) with no libraries and no audio files.
 
+**▶ Play it live:** https://newsky1.github.io/snake-game/
+
+![Snake Arena gameplay: the player's snake among AI rivals, food and a live kill feed](assets/screenshots/gameplay.png)
+
+## Features
+
+- AI rival snakes that chase food and hunt your tail
+- A boss snake, Titan, on Hard difficulty
+- Four power-ups: Speed, Shield, Magnet and Slow AI
+- Shrinking-arena survival mode
+- Combo scoring, a top-5 leaderboard and unlockable skins
+- Keyboard, swipe and on-screen controls for desktop and mobile
+- Sound effects generated with the Web Audio API
+
 ## Run it
 
 ES modules don't load from `file://`, so serve the folder:
@@ -32,9 +46,13 @@ snake game/
 │   ├── state.js        shared state + snake factory
 │   ├── events.js       tiny event bus (game -> UI)
 │   └── utils.js        directions, bounds, helpers
-├── assets/favicon.svg
+├── assets/
+│   ├── favicon.svg
+│   └── screenshots/    images used in this README
 ├── server.js           zero-dependency static server used by `npm start`
-└── snake_backup.html   the single-file version before the refactor
+└── old-versions/       earlier single-file builds, kept for reference
+    ├── snake-v1-single-file.html   first version
+    └── snake-v2-single-file.html   last single-file version before the refactor
 ```
 
 ## Rules
