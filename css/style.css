@@ -467,3 +467,29 @@ kbd {
     .feed { max-width: 75%; }
     .feed-item { font-size: 11px; }
 }
+
+/* ---------- Phones: menus use the page, not the small board ---------- */
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+    body:not(.playing) .stats,
+    body:not(.playing) .dpad,
+    body:not(.playing) .legend,
+    body:not(.playing) canvas,
+    body:not(.playing) .feed { display: none; }
+    body:not(.playing) .board { overflow: visible; }
+    body:not(.playing) .overlay {
+        position: static;
+        overflow: visible;
+        border-radius: inherit;
+    }
+    #startBtn { position: sticky; bottom: 10px; z-index: 3; width: 100%; }
+}
+@media (pointer: coarse) {
+    #startCard .hint { display: none; }
+}
+
+@media (max-width: 640px) {
+    .stats { order: 3; width: 100%; justify-content: center; }
+}
+@media (pointer: coarse) {
+    .hint, #pauseCard .sub { display: none; }
+}

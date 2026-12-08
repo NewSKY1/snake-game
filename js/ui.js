@@ -16,6 +16,7 @@ export function showScreen(name) {
     const btn = name && cards[name].querySelector('.btn');
     if (btn) btn.focus({ preventScroll: true });
     document.body.classList.toggle('playing', !name);
+    window.scrollTo(0, 0);
 }
 
 export function initUI(h) {
