@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.1.1] - 2026-12-08
+
+### Fixed
+- Menus can be scrolled by touch on phones, including the open "How to play" section.
+
 ## [2.1.0] - 2026-12-08
 
 ### Changed

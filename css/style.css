@@ -545,3 +545,6 @@ kbd {
 @media (orientation: landscape) and (max-height: 500px) {
     body.playing .board { align-self: center; width: min(100%, calc((100dvh - 24px) * var(--ratio, 1.333))); }
 }
+
+/* Menus sit inside the board: let fingers scroll them (swipe steering only matters while playing) */
+body:not(.playing) .board { touch-action: auto; }

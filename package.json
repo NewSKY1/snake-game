@@ -1,6 +1,6 @@
 {
   "name": "snake-arena",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": true,
   "description": "Canvas snake arena with AI rivals, power-ups, a boss and a shrinking arena mode. Vanilla JS, no dependencies.",
   "scripts": {
