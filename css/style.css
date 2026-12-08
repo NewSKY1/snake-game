@@ -118,7 +118,7 @@ canvas {
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: var(--ratio, 4 / 3);
     background: #0b0f19;
 }
 
@@ -492,4 +492,56 @@ kbd {
 }
 @media (pointer: coarse) {
     .hint, #pauseCard .sub { display: none; }
+}
+
+.howto summary { display: none; }
+
+/* ---------- Upright phones ---------- */
+@media (max-width: 640px) and (orientation: portrait) {
+    body { padding: 8px; align-items: flex-start; }
+    .logo { display: none; }
+    .hud { flex-wrap: nowrap; justify-content: flex-end; }
+
+    /* menus */
+    .card h1 { font-size: 30px; }
+    .skins { grid-template-columns: repeat(4, 1fr); }
+    .skin-preview { width: 40px; }
+    .howto { margin-bottom: 14px; }
+    .howto summary {
+        display: list-item;
+        cursor: pointer;
+        text-align: left;
+        padding: 10px 14px;
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 14px;
+    }
+    .howto[open] summary { margin-bottom: 10px; }
+
+    /* playing: slim bar, tall board, big arrows at thumb height */
+    body.playing { padding: 6px; min-height: 100dvh; }
+    body.playing .game { min-height: calc(100dvh - 12px); gap: 8px; }
+    body.playing .stats { order: 0; width: auto; flex: 1; flex-wrap: nowrap; justify-content: flex-start; }
+    body.playing .stats .stat:nth-child(n+4) { display: none; }
+    body.playing .stat { padding: 3px 9px; }
+    body.playing .stat .label { font-size: 9px; }
+    body.playing .icon-btn { width: 40px; height: 40px; }
+    body.playing .board { align-self: center; width: min(100%, calc((100dvh - 214px) * var(--ratio, 0.75))); }
+    body.playing .dpad {
+        margin-top: auto;
+        grid-template-columns: repeat(3, minmax(0, 112px));
+        grid-template-rows: repeat(2, 64px);
+        gap: 6px;
+    }
+    body.playing .legend { display: none; }
+    body.playing .feed { top: 6px; right: 6px; max-width: 70%; }
+    body.playing .feed-item { font-size: 10px; padding: 2px 7px; opacity: 0.85; }
+    body.playing .feed-item:nth-last-child(n+3) { display: none; }
+}
+
+/* Phone turned sideways: keep the whole board on screen */
+@media (orientation: landscape) and (max-height: 500px) {
+    body.playing .board { align-self: center; width: min(100%, calc((100dvh - 24px) * var(--ratio, 1.333))); }
 }

@@ -1,7 +1,9 @@
 // All tunable numbers for the game live here.
 
-export const COLS = 48;
-export const ROWS = 36;
+// Upright phones get a tall board (same number of cells), so each cell is bigger.
+const TALL = globalThis.matchMedia?.('(max-width: 640px) and (orientation: portrait)').matches;
+export const COLS = TALL ? 36 : 48;
+export const ROWS = TALL ? 48 : 36;
 export const CELL = 16;
 export const W = COLS * CELL;
 export const H = ROWS * CELL;

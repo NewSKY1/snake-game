@@ -1,4 +1,4 @@
-import { DIFFS, SKINS, START_LIVES, BOSS, ENEMIES, PLAYER_NAME } from './config.js';
+import { DIFFS, SKINS, START_LIVES, BOSS, ENEMIES, PLAYER_NAME, COLS, ROWS } from './config.js';
 import { bestFor, getMaxEver } from './storage.js';
 
 const $ = id => document.getElementById(id);
@@ -20,6 +20,9 @@ export function showScreen(name) {
 }
 
 export function initUI(h) {
+    // Match the canvas shape to the board, and keep the phone menu short.
+    document.documentElement.style.setProperty('--ratio', COLS / ROWS);
+    if (matchMedia('(max-width: 640px)').matches) $('howto').open = false;
     $('startBtn').addEventListener('click', h.onStart);
     $('restartBtn').addEventListener('click', h.onStart);
     $('menuBtn').addEventListener('click', () => showScreen('start'));
